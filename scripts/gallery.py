@@ -3,12 +3,17 @@
 
 import argparse
 import subprocess
-import os
 import sys
 from pathlib import Path
 
 def run_gallery_dl(args_list):
     """Run gallery-dl command"""
+    # Check if gallery-dl is installed
+    result = subprocess.run(['which', 'gallery-dl'], capture_output=True)
+    if result.returncode != 0:
+        print("❌ gallery-dl not found. Install with: pip install gallery-dl")
+        sys.exit(1)
+    
     result = subprocess.run(['gallery-dl'] + args_list, capture_output=True, text=True)
     return result.returncode, result.stdout, result.stderr
 
