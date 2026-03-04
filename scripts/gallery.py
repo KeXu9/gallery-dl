@@ -1,22 +1,16 @@
 #!/usr/bin/env python3
-"""gallery-dl wrapper with Telegram/ImgBB integration"""
+"""gallery-dl wrapper - simple CLI wrapper for gallery-dl"""
 
 import argparse
 import subprocess
 import os
 import sys
-import json
 from pathlib import Path
 
 def run_gallery_dl(args_list):
     """Run gallery-dl command"""
     result = subprocess.run(['gallery-dl'] + args_list, capture_output=True, text=True)
     return result.returncode, result.stdout, result.stderr
-
-def get_config():
-    """Get config file path"""
-    config_dir = Path(os.path.expanduser('~/.config/gallery-dl'))
-    return config_dir / 'config.json'
 
 def main():
     parser = argparse.ArgumentParser(description='gallery-dl wrapper')
@@ -26,14 +20,15 @@ def main():
     parser.add_argument('--limit', type=int, help='Limit downloads')
     parser.add_argument('--range', help='Download range (e.g., 1-10)')
     parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output')
-    parser.add_argument('--telegram', action='store_true', help='Send to Telegram after download')
-    parser.add_argument('--imgbb', action='store_true', help='Upload to ImgBB after download')
-    parser.add_argument('--config', help='gallery-dl config file')
+    parser.add_argument('--username', help='Username for authentication')
+    parser.add_argument('--password', help='Password for authentication')
+    parser.add_argument('--netrc', action='store_true', help='Use .netrc for authentication')
+    parser.add_argument('--config', help='Custom config file')
     
     args = parser.parse_args()
     
     # Build gallery-dl command
-    cmd = [args.url, '-D', args.directory]
+    cmd = ['gallery-dl', args.url, '-D', args.directory]
     
     if args.filename:
         cmd.extend(['-f', args.filename])
@@ -43,6 +38,12 @@ def main():
         cmd.extend(['--range', args.range])
     if args.verbose:
         cmd.append('-v')
+    if args.username:
+        cmd.extend(['--username', args.username])
+    if args.password:
+        cmd.extend(['--password', args.password])
+    if args.netrc:
+        cmd.append('--netrc')
     if args.config:
         cmd.extend(['--config', args.config])
     
@@ -56,28 +57,14 @@ def main():
         print(f"❌ Error: {stderr}")
         sys.exit(1)
     
-    print(f"✅ Downloaded to {args.directory}")
-    
     # Find downloaded files
     folder = Path(args.directory)
-    if not folder.exists():
-        print("❌ Output folder not found")
-        sys.exit(1)
-    
-    files = list(folder.rglob('*'))
-    images = [f for f in files if f.is_file() and f.suffix.lower() in ['.jpg', '.jpeg', '.png', '.gif', '.webp']]
-    
-    print(f"📁 Found {len(images)} images")
-    
-    if args.telegram:
-        print("📤 Sending to Telegram...")
-        # Would integrate with Telegram here
-        pass
-    
-    if args.imgbb:
-        print("☁️ Uploading to ImgBB...")
-        # Would integrate with ImgBB here
-        pass
+    if folder.exists():
+        files = list(folder.rglob('*'))
+        images = [f for f in files if f.is_file() and f.suffix.lower() in ['.jpg', '.jpeg', '.png', '.gif', '.webp']]
+        print(f"✅ Downloaded {len(images)} images to {args.directory}")
+    else:
+        print(f"✅ Downloaded to {args.directory}")
     
     return 0
 
